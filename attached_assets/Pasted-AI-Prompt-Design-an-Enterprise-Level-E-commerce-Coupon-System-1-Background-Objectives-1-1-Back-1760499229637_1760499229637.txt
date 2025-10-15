@@ -1,0 +1,138 @@
+AI Prompt: Design an Enterprise-Level E-commerce Coupon System
+1. Background & Objectives
+1.1 Background
+We are enhancing the marketing system of our e-commerce platform and need to design a robust and scalable coupon system. Based on existing foundational concepts, the goal is to upgrade it into an enterprise-grade solution that balances strong marketing capabilities with strict risk control.
+
+1.2 Core Objectives
+
+Improve Operational Efficiency: Streamline coupon creation, management, and data analysis through templatization, state machines, and alert mechanisms.
+
+Ensure System Security: Introduce risk control rules and budget controls to prevent financial losses from risks like coupon arbitrage and budget overruns.
+
+Optimize User Experience: Provide clear rules, user-friendly validity period calculations, and notifications to enhance the user journey of acquiring and using coupons.
+
+Enable System Integration: Seamlessly connect with order, user, and other systems via standard APIs to support complex marketing scenarios.
+
+2. Core Concept Definitions (System Architecture)
+The system must be designed around the following two core entities:
+
+Coupon Template
+
+Definition: The rule set and parent object for coupons, created by operations personnel.
+
+Status Flow: Inactive -> Active -> (Expired | Voided).
+
+User Coupon
+
+Definition: An entity generated when a user claims a coupon from a template, possessing its own lifecycle.
+
+Status: Unused, Used, Expired.
+
+Note: All user-facing statistics (e.g., claim count) are based on this entity.
+
+3. Detailed Requirements
+3.1 Coupon Creation Module
+
+3.1.1 Name & Code
+
+Front-end Display Name:
+
+Function: Marketing name displayed to users.
+
+Rules: Supports up to 20 characters, allows Emojis.
+
+Back-end Management Code:
+
+Function: Unique identifier for internal system management, not editable after creation.
+
+Generation Rule: [Type Code][Date][Sequence Number], e.g., MJ20241021001 (Meaning: Full-reduction coupon - Oct 21, 2024 - No. 1).
+
+3.1.2 Type & Benefit Calculation (Core Logic)
+
+The following benefit calculation engine must be implemented:
+
+Full-Reduction Coupon: Discount Amount = IF(Order Amount >= Threshold Amount, Reduction Amount, 0)
+
+Discount Coupon: Raw Discount = Order Amount * (1 - Discount Rate); Final Discount = MIN(Raw Discount, Max Discount Amount)
+
+Free Shipping Coupon: Discount Amount = Order Shipping Fee
+
+No-Threshold Coupon: Discount Amount = Face Value
+
+3.1.3 Usage Restrictions (Key Enhancement)
+
+Stacking Rules (Mandatory):
+
+Mutual Exclusivity: Default is "Coupons cannot be stacked with each other."
+
+Stacking with Promotions: Provide radio button options, e.g., [Cannot stack with any promotions], [Can only stack with flash sales], [Can stack with all promotions].
+
+Issuer Identification: Must clearly distinguish between [Platform Coupon] and [Store Coupon]. This identifier affects cost settlement logic.
+
+3.2 Validity Period Logic (Rigor Required)
+
+Fixed Time: Must explicitly use the UTC+8 timezone.
+
+Valid for X Days After Claim:
+
+Option A (Recommended): Valid Until = Claim Timestamp + X * 86400 seconds.
+
+Option B: Valid Until = Claim Date + (X-1) days 23:59:59. If this option is used, the UI must clearly explain to the user "Spans Y calendar days in total".
+
+Valid from the Day After Claim for X Days: Start Time = Next Day 00:00:00, End Time = Start Time + (X-1) days 23:59:59.
+
+3.3 Coupon Management
+
+3.3.1 State Machine: Must strictly implement the Inactive -> Active -> (Expired | Voided) flow. Only Active templates can be claimed.
+
+3.3.2 Stock Alert: Supports setting a stock alert threshold (e.g., 10%). When remaining stock falls below the threshold, automatically notify operations personnel via internal tools (e.g., DingTalk, Feishu).
+
+3.3.3 Data Dashboard: Add the following metrics to the existing ones (Claim Count, Usage Count):
+
+Redemption Rate: (Valid Usage Count / Claim Count) * 100%
+
+New User Acquisition Count: Number of users who completed their first order using this coupon.
+
+Cost & ROI: Total Cost = Valid Usage Count * Average Discount Amount; ROI = Total Payment Amount / Total Cost.
+
+3.4 Core Module Completions
+
+3.4.1 Redemption & Refund Rules
+
+Full Refund: The coupon is returned to the user's account, with its original validity period restored; if it has expired, it becomes void.
+
+Partial Refund: Must implement "discount amount allocation". Allocate the coupon's discount amount to each SKU in the order proportionally based on the original item prices. During a refund, a proportional refund of the discount amount or the entire coupon occurs only if the refunded items include the allocated discount.
+
+3.4.2 Risk Control & Security
+
+Anti-Abuse Mechanism: Implement rate limiting on the claim interface, e.g., same UserID/DeviceID/IP can claim a maximum of 5 coupons per minute.
+
+Budget Control: When creating a coupon, the system should automatically calculate the "Maximum Budget" (Issue Quantity * Face Value/Discount Cap) and warn with a confirmation prompt for abnormally high values.
+
+3.5 System Integration
+
+Distribution API: Provide an API for other systems (e.g., User Growth, Marketing Activities) to call for issuing coupons.
+
+Redemption API: Provide an API for the Order/Shopping Cart system to call for calculating the optimal discount combination.
+
+Message Center Integration: Automatically trigger APP pushes or SMS reminders when a user successfully claims a coupon or when a coupon is about to expire (e.g., 24 hours in advance).
+
+4. Deliverables Required
+Based on the above requirements, please generate the following deliverables:
+
+Core Entity-Relationship Diagram (ERD): Clearly shows the database structure for Coupon Template and User Coupon, including key fields.
+
+State Transition Diagram: Visualizes the status change paths for both Coupon Templates and User Coupons.
+
+Key API Interface Documentation: Especially for the Distribution API and Redemption API, detailing request/response parameters.
+
+Pseudo-code for Benefit Calculation Logic: Ensures accurate calculations for different coupon types.
+
+5. Future Iteration Suggestions
+This version is the MVP. The following features can be considered for future versions:
+
+Coupon Grouping & Batch Operations.
+
+Precision Distribution System integrated with a CDP (Customer Data Platform).
+
+Cost Allocation and Settlement System between the platform and merchants.
