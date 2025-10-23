@@ -11,6 +11,7 @@ import NotFound from "@/pages/not-found";
 import Templates from "@/pages/templates";
 import CreateTemplate from "@/pages/create-template";
 import UserCoupons from "@/pages/user-coupons";
+import Customers from "@/pages/customers";
 import Analytics from "@/pages/analytics";
 import RiskControl from "@/pages/risk-control";
 
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/" component={Templates} />
       <Route path="/templates/create" component={CreateTemplate} />
       <Route path="/user-coupons" component={UserCoupons} />
+      <Route path="/customers" component={Customers} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/risk-control" component={RiskControl} />
       <Route component={NotFound} />

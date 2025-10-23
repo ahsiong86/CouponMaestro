@@ -1,4 +1,4 @@
-import { LayoutDashboard, Ticket, Users, BarChart3, Shield } from "lucide-react";
+import { LayoutDashboard, Ticket, Users, BarChart3, Shield, Contact } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -21,6 +21,11 @@ const menuItems = [
     title: "User Coupons",
     url: "/user-coupons",
     icon: Users,
+  },
+  {
+    title: "Customers",
+    url: "/customers",
+    icon: Contact,
   },
   {
     title: "Analytics",
