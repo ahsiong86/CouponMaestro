@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Edit, Trash2, Mail, Phone, User } from "lucide-react";
+import { Plus, Edit, Trash2, Mail, Phone, User, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -152,13 +152,17 @@ export default function Customers() {
   };
 
   const getCustomerTypeBadge = (type: string) => {
-    const variants: Record<string, string> = {
-      retail: 'default',
-      wholesale: 'secondary',
-      vip: 'default',
-      corporate: 'secondary',
+    const variants: Record<string, { variant: "default" | "secondary" | "outline", label: string }> = {
+      retail: { variant: "default", label: "Retail" },
+      wholesale: { variant: "secondary", label: "Wholesale" },
+      vip: { variant: "outline", label: "VIP" },
+      corporate: { variant: "default", label: "Corporate" },
     };
-    return <Badge variant={variants[type] as any}>{type}</Badge>;
+    const config = variants[type.toLowerCase()] || { 
+      variant: "secondary" as const, 
+      label: type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+    };
+    return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
   const filteredCustomers = selectedType === 'all' 
@@ -237,20 +241,41 @@ export default function Customers() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="customerType">Customer Type</Label>
-                <Select
-                  value={form.watch('customerType')}
-                  onValueChange={(value) => form.setValue('customerType', value as any)}
-                >
-                  <SelectTrigger data-testid="select-customer-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="retail">Retail</SelectItem>
-                    <SelectItem value="wholesale">Wholesale</SelectItem>
-                    <SelectItem value="vip">VIP</SelectItem>
-                    <SelectItem value="corporate">Corporate</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Input
+                      id="customerType"
+                      {...form.register('customerType')}
+                      placeholder="Enter customer type (e.g., retail, enterprise)"
+                      data-testid="input-customer-type"
+                      className="pr-8"
+                      onChange={(e) => {
+                        const formatted = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+                        form.setValue('customerType', formatted);
+                      }}
+                    />
+                    <Tag className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <p className="text-xs text-muted-foreground w-full">Quick select:</p>
+                    {['retail', 'wholesale', 'vip', 'corporate'].map((type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => form.setValue('customerType', type)}
+                        className="text-xs"
+                        data-testid={`button-quick-select-${type}`}
+                      >
+                        {type.charAt(0).toUpperCase() + type.slice(1)}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Use lowercase letters, numbers, and hyphens only (auto-formatted)
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes</Label>

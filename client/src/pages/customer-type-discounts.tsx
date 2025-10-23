@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Edit, Trash2, Percent, ToggleLeft, ToggleRight } from "lucide-react";
+import { Plus, Edit, Trash2, Percent, ToggleLeft, ToggleRight, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,12 +54,14 @@ export default function CustomerTypeDiscounts() {
   const form = useForm<InsertCustomerTypeDiscount>({
     resolver: zodResolver(insertCustomerTypeDiscountSchema),
     defaultValues: {
-      customerType: 'retail',
+      customerType: '',
       discountPercentage: 0,
       isActive: true,
       description: '',
     },
   });
+
+  const commonCustomerTypes = ['retail', 'wholesale', 'vip', 'corporate'];
 
   // Fetch all customer type discounts
   const { data: discounts = [], isLoading } = useQuery<CustomerTypeDiscount[]>({
@@ -141,7 +143,7 @@ export default function CustomerTypeDiscounts() {
   const handleEdit = (discount: CustomerTypeDiscount) => {
     setEditingDiscount(discount);
     form.reset({
-      customerType: discount.customerType as "retail" | "wholesale" | "vip" | "corporate",
+      customerType: discount.customerType,
       discountPercentage: parseFloat(discount.discountPercentage),
       isActive: discount.isActive,
       description: discount.description || '',
@@ -169,7 +171,10 @@ export default function CustomerTypeDiscounts() {
       vip: { variant: "outline", label: "VIP" },
       corporate: { variant: "default", label: "Corporate" },
     };
-    const config = variants[type] || { variant: "default" as const, label: type };
+    const config = variants[type.toLowerCase()] || { 
+      variant: "secondary" as const, 
+      label: type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+    };
     return <Badge variant={config.variant} data-testid={`badge-customer-type-${type}`}>{config.label}</Badge>;
   };
 
@@ -206,28 +211,45 @@ export default function CustomerTypeDiscounts() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Customer Type</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                        disabled={!!editingDiscount}
-                      >
-                        <FormControl>
-                          <SelectTrigger data-testid="select-customer-type">
-                            <SelectValue placeholder="Select customer type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="retail">Retail</SelectItem>
-                          <SelectItem value="wholesale">Wholesale</SelectItem>
-                          <SelectItem value="vip">VIP</SelectItem>
-                          <SelectItem value="corporate">Corporate</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {editingDiscount && (
-                        <FormDescription>
-                          Customer type cannot be changed after creation
-                        </FormDescription>
-                      )}
+                      <FormControl>
+                        <div className="space-y-2">
+                          <div className="relative">
+                            <Input
+                              placeholder="Enter customer type (e.g., retail, enterprise, partner)"
+                              {...field}
+                              disabled={!!editingDiscount}
+                              data-testid="input-customer-type"
+                              className="pr-8"
+                              onChange={(e) => field.onChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+                            />
+                            <Tag className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                          </div>
+                          {!editingDiscount && (
+                            <div className="flex flex-wrap gap-2">
+                              <p className="text-xs text-muted-foreground w-full">Quick select:</p>
+                              {commonCustomerTypes.map((type) => (
+                                <Button
+                                  key={type}
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => form.setValue('customerType', type)}
+                                  className="text-xs"
+                                  data-testid={`button-quick-select-${type}`}
+                                >
+                                  {type.charAt(0).toUpperCase() + type.slice(1)}
+                                </Button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        {editingDiscount 
+                          ? "Customer type cannot be changed after creation"
+                          : "Use lowercase letters, numbers, and hyphens only (auto-formatted)"
+                        }
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

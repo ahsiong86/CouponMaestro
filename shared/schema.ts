@@ -211,7 +211,7 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   name: z.string().min(1).max(100),
   email: z.string().email().max(255),
   phone: z.string().max(20).optional(),
-  customerType: z.enum(['retail', 'wholesale', 'vip', 'corporate']).default('retail'),
+  customerType: z.string().min(1).max(20).regex(/^[a-z0-9-]+$/, 'Customer type must be lowercase alphanumeric with hyphens only').default('retail'),
   notes: z.string().optional(),
 });
 
@@ -220,7 +220,7 @@ export const insertCustomerTypeDiscountSchema = createInsertSchema(customerTypeD
   createdAt: true,
   updatedAt: true,
 }).extend({
-  customerType: z.enum(['retail', 'wholesale', 'vip', 'corporate']),
+  customerType: z.string().min(1).max(20).regex(/^[a-z0-9-]+$/, 'Customer type must be lowercase alphanumeric with hyphens only'),
   discountPercentage: z.number().min(0).max(100),
   isActive: z.boolean().default(true),
 });
