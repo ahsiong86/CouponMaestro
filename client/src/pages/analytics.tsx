@@ -202,6 +202,19 @@ export default function Analytics() {
                 onSelect={setDateRange}
                 numberOfMonths={2}
               />
+              {dateRange?.from && (
+                <div className="p-3 border-t">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setDateRange(undefined)}
+                    className="w-full"
+                    data-testid="button-clear-date-range"
+                  >
+                    Clear Date Range
+                  </Button>
+                </div>
+              )}
             </PopoverContent>
           </Popover>
 

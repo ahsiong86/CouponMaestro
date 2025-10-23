@@ -126,6 +126,9 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 ## Recent Changes (October 2025)
 - ✅ Fixed analytics dashboard to use real aggregated data instead of mocks
 - ✅ Implemented date range filtering for analytics with Calendar component
+- ✅ Added "Clear Date Range" button for better UX in analytics filters
+- ✅ Fixed date range filtering to properly pass query parameters to backend API
+- ✅ Updated backend getOverallStats() to accept and apply templateId, startDate, endDate filters
 - ✅ Added CSV export functionality for analytics, templates, and user coupons
 - ✅ Created coupon groups schema for campaign organization
 - ✅ Implemented batch operations API (activate, deactivate, void, delete, update stock)
@@ -133,10 +136,11 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - ✅ Fixed timestamp validation bug in template creation
 - ✅ Fixed customer filtering client-side implementation
 - ✅ Fixed totalStock default value override issue
+- ✅ End-to-end testing completed for analytics date range filtering
 
 ## Next Steps (Next Phase Features)
-1. ⏳ Message center for notifications (stock alerts, expiry reminders)
-2. ⏳ Advanced precision distribution system with CDP integration
-3. ⏳ Cost allocation and settlement system for platform/merchant split
-4. Test complete user journeys with e2e playwright tests
+1. Message center for notifications (stock alerts, expiry reminders)
+2. Advanced precision distribution system with CDP integration
+3. Cost allocation and settlement system for platform/merchant split
+4. ✅ Test complete user journeys with e2e playwright tests
 5. Verify rate limiting and security measures
