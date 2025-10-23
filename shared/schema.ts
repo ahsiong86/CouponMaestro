@@ -97,6 +97,23 @@ export const couponAnalytics = pgTable("coupon_analytics", {
   updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+// Customers - For managing customer data and grouping
+export const customers = pgTable("customers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  phone: varchar("phone", { length: 20 }),
+  
+  // Customer Type: retail, wholesale, vip, corporate
+  customerType: varchar("customer_type", { length: 20 }).notNull().default('retail'),
+  
+  // Additional metadata
+  notes: text("notes"),
+  
+  createdAt: timestamp("created_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 // Relations
 export const couponTemplatesRelations = relations(couponTemplates, ({ many }) => ({
   userCoupons: many(userCoupons),
@@ -134,6 +151,9 @@ export const insertCouponTemplateSchema = createInsertSchema(couponTemplates).om
   validityType: z.enum(['fixed-time', 'days-after-claim', 'days-from-next-day']),
   totalStock: z.number().int().positive(),
   stockAlertThreshold: z.number().int().min(0).max(100).default(10),
+  // Transform empty strings to null for timestamp fields
+  fixedStartTime: z.string().optional().nullable().transform(val => val === '' ? null : val),
+  fixedEndTime: z.string().optional().nullable().transform(val => val === '' ? null : val),
 });
 
 export const insertUserCouponSchema = createInsertSchema(userCoupons).omit({
@@ -149,6 +169,18 @@ export const insertClaimAttemptSchema = createInsertSchema(claimAttempts).omit({
   attemptedAt: true,
 });
 
+export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  name: z.string().min(1).max(100),
+  email: z.string().email().max(255),
+  phone: z.string().max(20).optional(),
+  customerType: z.enum(['retail', 'wholesale', 'vip', 'corporate']).default('retail'),
+  notes: z.string().optional(),
+});
+
 // Types
 export type CouponTemplate = typeof couponTemplates.$inferSelect;
 export type InsertCouponTemplate = z.infer<typeof insertCouponTemplateSchema>;
@@ -157,6 +189,8 @@ export type InsertUserCoupon = z.infer<typeof insertUserCouponSchema>;
 export type ClaimAttempt = typeof claimAttempts.$inferSelect;
 export type InsertClaimAttempt = z.infer<typeof insertClaimAttemptSchema>;
 export type CouponAnalytics = typeof couponAnalytics.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 
 // Helper type for API responses
 export type CouponTemplateWithStats = CouponTemplate & {

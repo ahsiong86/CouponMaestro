@@ -4,6 +4,7 @@ import {
   userCoupons, 
   claimAttempts, 
   couponAnalytics,
+  customers,
   type CouponTemplate, 
   type InsertCouponTemplate,
   type UserCoupon,
@@ -11,7 +12,9 @@ import {
   type ClaimAttempt,
   type InsertClaimAttempt,
   type CouponAnalytics,
-  type CouponTemplateWithStats
+  type CouponTemplateWithStats,
+  type Customer,
+  type InsertCustomer
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, desc, sql } from "drizzle-orm";
@@ -40,6 +43,13 @@ export interface IStorage {
   // Analytics
   getAnalytics(templateId?: string): Promise<CouponAnalytics[]>;
   getTemplateWithStats(templateId: string): Promise<CouponTemplateWithStats | undefined>;
+  
+  // Customers
+  getCustomers(customerType?: string): Promise<Customer[]>;
+  getCustomer(id: string): Promise<Customer | undefined>;
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  updateCustomer(id: string, updates: Partial<Customer>): Promise<Customer | undefined>;
+  deleteCustomer(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -183,6 +193,40 @@ export class DatabaseStorage implements IStorage {
       totalCost,
       roi,
     };
+  }
+
+  // Customers
+  async getCustomers(customerType?: string): Promise<Customer[]> {
+    if (customerType) {
+      return await db.select().from(customers).where(eq(customers.customerType, customerType)).orderBy(desc(customers.createdAt));
+    }
+    return await db.select().from(customers).orderBy(desc(customers.createdAt));
+  }
+
+  async getCustomer(id: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
+    return customer || undefined;
+  }
+
+  async createCustomer(customer: InsertCustomer): Promise<Customer> {
+    const [created] = await db
+      .insert(customers)
+      .values(customer)
+      .returning();
+    return created;
+  }
+
+  async updateCustomer(id: string, updates: Partial<Customer>): Promise<Customer | undefined> {
+    const [updated] = await db
+      .update(customers)
+      .set({ ...updates, updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(eq(customers.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteCustomer(id: string): Promise<void> {
+    await db.delete(customers).where(eq(customers.id, id));
   }
 }
 
