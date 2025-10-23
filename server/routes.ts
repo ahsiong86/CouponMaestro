@@ -508,45 +508,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/analytics', async (req: Request, res: Response) => {
     try {
       const templateId = req.query.templateId as string | undefined;
+      const startDate = req.query.startDate as string | undefined;
+      const endDate = req.query.endDate as string | undefined;
       
-      if (templateId && templateId !== 'all') {
-        const stats = await storage.getTemplateWithStats(templateId);
-        res.json(stats);
-      } else {
-        // Aggregate all templates
-        const templates = await storage.getTemplates();
-        const allCoupons = await storage.getUserCoupons();
-        
-        const totalClaimed = allCoupons.length;
-        const usedCoupons = allCoupons.filter(c => c.status === 'used');
-        const totalUsed = usedCoupons.length;
-        const redemptionRate = totalClaimed > 0 
-          ? (totalUsed / totalClaimed) * 100 
-          : 0;
-        
-        const totalCost = usedCoupons.reduce((sum, c) => 
-          sum + Number(c.discountApplied || 0), 0
-        );
-        
-        // Simulate new user acquisition (in production, would check if first order)
-        // For now, estimate 10% of used coupons are from new users
-        const newUserAcquisition = Math.floor(totalUsed * 0.1);
-        
-        // Simulate revenue (in production, would sum actual order totals)
-        // Estimate 3x ROI: for every $1 discount, $3 in revenue
-        const totalRevenue = totalCost * 3;
-        const roi = totalCost > 0 ? totalRevenue / totalCost : 0;
-        
-        res.json({
-          totalClaimed,
-          totalUsed,
-          totalCost,
-          redemptionRate,
-          newUserAcquisition,
-          totalRevenue,
-          roi,
-        });
-      }
+      const stats = await storage.getOverallStats({
+        templateId,
+        startDate,
+        endDate,
+      });
+      res.json(stats);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -711,6 +681,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // ============ COUPON GROUPS ============
+
+  app.get('/api/groups', async (req: Request, res: Response) => {
+    try {
+      const groups = await storage.getCouponGroups();
+      res.json(groups);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/groups/:id', async (req: Request, res: Response) => {
+    try {
+      const group = await storage.getCouponGroup(req.params.id);
+      if (!group) {
+        return res.status(404).json({ error: 'Group not found' });
+      }
+      res.json(group);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/groups', async (req: Request, res: Response) => {
+    try {
+      const group = await storage.createCouponGroup(req.body);
+      res.status(201).json(group);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch('/api/groups/:id', async (req: Request, res: Response) => {
+    try {
+      const group = await storage.updateCouponGroup(req.params.id, req.body);
+      if (!group) {
+        return res.status(404).json({ error: 'Group not found' });
+      }
+      res.json(group);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/groups/:id', async (req: Request, res: Response) => {
+    try {
+      await storage.deleteCouponGroup(req.params.id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ BATCH OPERATIONS ============
+
+  app.post('/api/batch/activate', async (req: Request, res: Response) => {
+    try {
+      const { templateIds } = req.body;
+      if (!Array.isArray(templateIds)) {
+        return res.status(400).json({ error: 'templateIds must be an array' });
+      }
+      await storage.batchActivateTemplates(templateIds);
+      res.json({ success: true, count: templateIds.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/batch/deactivate', async (req: Request, res: Response) => {
+    try {
+      const { templateIds } = req.body;
+      if (!Array.isArray(templateIds)) {
+        return res.status(400).json({ error: 'templateIds must be an array' });
+      }
+      await storage.batchDeactivateTemplates(templateIds);
+      res.json({ success: true, count: templateIds.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/batch/void', async (req: Request, res: Response) => {
+    try {
+      const { templateIds } = req.body;
+      if (!Array.isArray(templateIds)) {
+        return res.status(400).json({ error: 'templateIds must be an array' });
+      }
+      await storage.batchVoidTemplates(templateIds);
+      res.json({ success: true, count: templateIds.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/batch/delete', async (req: Request, res: Response) => {
+    try {
+      const { templateIds } = req.body;
+      if (!Array.isArray(templateIds)) {
+        return res.status(400).json({ error: 'templateIds must be an array' });
+      }
+      await storage.batchDeleteTemplates(templateIds);
+      res.json({ success: true, count: templateIds.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/batch/update-stock', async (req: Request, res: Response) => {
+    try {
+      const { updates } = req.body;
+      if (!Array.isArray(updates)) {
+        return res.status(400).json({ error: 'updates must be an array' });
+      }
+      await storage.batchUpdateStock(updates);
+      res.json({ success: true, count: updates.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // ============ RISK CONTROL ============
   
   app.get('/api/risk-control', async (req: Request, res: Response) => {
@@ -720,6 +810,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
         rateLimitStatus: [],
         alerts: [],
       });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ EXPORT ENDPOINTS ============
+
+  // Helper function to convert data to CSV
+  function arrayToCSV(data: any[], headers: string[]): string {
+    const headerRow = headers.join(',');
+    const rows = data.map(row => 
+      headers.map(header => {
+        const value = row[header];
+        if (value === null || value === undefined) return '';
+        const stringValue = String(value);
+        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+          return `"${stringValue.replace(/"/g, '""')}"`;
+        }
+        return stringValue;
+      }).join(',')
+    );
+    return [headerRow, ...rows].join('\n');
+  }
+
+  app.get('/api/export/analytics', async (req: Request, res: Response) => {
+    try {
+      const templateId = req.query.templateId as string | undefined;
+      const startDate = req.query.startDate as string | undefined;
+      const endDate = req.query.endDate as string | undefined;
+
+      let coupons = await storage.getUserCoupons();
+      
+      // Filter by date range if provided
+      if (startDate) {
+        coupons = coupons.filter(c => new Date(c.claimedAt) >= new Date(startDate));
+      }
+      if (endDate) {
+        coupons = coupons.filter(c => new Date(c.claimedAt) <= new Date(endDate));
+      }
+      
+      // Filter by template if provided
+      if (templateId) {
+        coupons = coupons.filter(c => c.templateId === templateId);
+      }
+
+      const exportData = coupons.map(c => ({
+        id: c.id,
+        templateId: c.templateId,
+        userId: c.userId,
+        status: c.status,
+        validFrom: c.validFrom,
+        validUntil: c.validUntil,
+        claimedAt: c.claimedAt,
+        usedAt: c.usedAt || '',
+        orderId: c.orderId || '',
+        discountApplied: c.discountApplied || 0,
+        isRefunded: c.isRefunded ? 'Yes' : 'No',
+      }));
+
+      const csv = arrayToCSV(exportData, [
+        'id', 'templateId', 'userId', 'status', 'validFrom', 'validUntil',
+        'claimedAt', 'usedAt', 'orderId', 'discountApplied', 'isRefunded'
+      ]);
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=analytics.csv');
+      res.send(csv);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/export/templates', async (req: Request, res: Response) => {
+    try {
+      const templates = await storage.getTemplates();
+      
+      const exportData = templates.map(t => ({
+        id: t.id,
+        code: t.code,
+        displayName: t.displayName,
+        type: t.type,
+        status: t.status,
+        stackingRule: t.stackingRule,
+        issuerType: t.issuerType,
+        validityType: t.validityType,
+        totalStock: t.totalStock,
+        remainingStock: t.remainingStock,
+        stockAlertThreshold: t.stockAlertThreshold,
+        createdAt: t.createdAt,
+      }));
+
+      const csv = arrayToCSV(exportData, [
+        'id', 'code', 'displayName', 'type', 'status', 'stackingRule',
+        'issuerType', 'validityType', 'totalStock', 'remainingStock',
+        'stockAlertThreshold', 'createdAt'
+      ]);
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=templates.csv');
+      res.send(csv);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/export/coupons', async (req: Request, res: Response) => {
+    try {
+      const coupons = await storage.getUserCoupons();
+      
+      const exportData = coupons.map(c => ({
+        id: c.id,
+        templateId: c.templateId,
+        userId: c.userId,
+        status: c.status,
+        validFrom: c.validFrom,
+        validUntil: c.validUntil,
+        claimedAt: c.claimedAt,
+        usedAt: c.usedAt || '',
+        orderId: c.orderId || '',
+        discountApplied: c.discountApplied || 0,
+        isRefunded: c.isRefunded ? 'Yes' : 'No',
+        refundedAt: c.refundedAt || '',
+      }));
+
+      const csv = arrayToCSV(exportData, [
+        'id', 'templateId', 'userId', 'status', 'validFrom', 'validUntil',
+        'claimedAt', 'usedAt', 'orderId', 'discountApplied', 'isRefunded', 'refundedAt'
+      ]);
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=user-coupons.csv');
+      res.send(csv);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

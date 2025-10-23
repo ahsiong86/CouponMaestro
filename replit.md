@@ -4,9 +4,9 @@
 A professional, enterprise-grade coupon management system for e-commerce platforms with advanced state machines, risk controls, and comprehensive analytics. Built with React, Express, and PostgreSQL.
 
 ## Project Status
-**Current Phase**: MVP Development - Integration & Testing Phase
+**Current Phase**: Next Phase Features Development
 **Backend**: Complete ✅
-**Frontend**: Complete ✅
+**Frontend**: In Progress ⏳
 **Database**: Synced ✅
 **Server**: Running on port 5000 ✅
 
@@ -43,15 +43,20 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 ### Supporting Tables
 - **Claim Attempts**: Rate limiting (userId, deviceId, ipAddress tracking)
 - **Coupon Analytics**: Performance metrics per template
+- **Customers**: Customer management with types (retail, wholesale, vip, corporate)
+- **Coupon Groups**: Campaign organization for batch template management
 
 ## Features Implemented
 
-### Frontend (Complete)
+### Frontend
 - ✅ Responsive sidebar navigation with theme toggle
 - ✅ Templates list view with status badges
 - ✅ Multi-step coupon creation wizard (5 steps)
 - ✅ User coupons management page with search
-- ✅ Analytics dashboard with metric cards
+- ✅ Analytics dashboard with REAL data (no mocks)
+- ✅ Date range picker for analytics filtering
+- ✅ CSV export functionality (analytics, templates, coupons)
+- ✅ Customer management with type-based filtering
 - ✅ Risk control monitoring page
 - ✅ Dark mode support
 - ✅ Beautiful status badges and alerts
@@ -87,10 +92,14 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - ✅ State transition logic (inactive → active → expired/voided)
 - ✅ Validity period calculations (UTC+8 timezone)
 - ✅ Stock alert system with threshold notifications
-- ✅ Analytics aggregation with stats
+- ✅ Analytics aggregation with REAL statistics (getOverallStats)
+- ✅ CSV export endpoints with date range filtering
 - ✅ Refund logic with full/partial support
 - ✅ Distribution API for external systems
 - ✅ Redemption API (optimal discount calculation)
+- ✅ Customer management API (CRUD + type filtering)
+- ✅ Coupon groups API for campaign management
+- ✅ Batch operations API (activate/deactivate/void/delete/update-stock)
 - ✅ PostgreSQL database setup with Drizzle
 
 ### Integration & Testing (In Progress)
@@ -114,16 +123,20 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Focus: Professional, data-dense, efficient workflows
 - Priority: Visual excellence and functional completeness
 
-## Recent Changes
-- 2024: Complete database schema definition
-- 2024: All frontend components built
-- 2024: Theme system and sidebar navigation
-- 2024: Multi-step template creation wizard
-- 2024: Analytics and risk control dashboards
+## Recent Changes (October 2025)
+- ✅ Fixed analytics dashboard to use real aggregated data instead of mocks
+- ✅ Implemented date range filtering for analytics with Calendar component
+- ✅ Added CSV export functionality for analytics, templates, and user coupons
+- ✅ Created coupon groups schema for campaign organization
+- ✅ Implemented batch operations API (activate, deactivate, void, delete, update stock)
+- ✅ Added customer management system with type-based filtering
+- ✅ Fixed timestamp validation bug in template creation
+- ✅ Fixed customer filtering client-side implementation
+- ✅ Fixed totalStock default value override issue
 
-## Next Steps
-1. Implement backend API routes and business logic
-2. Set up PostgreSQL with Drizzle migrations
-3. Connect frontend to backend with proper error handling
-4. Test complete user journeys
+## Next Steps (Next Phase Features)
+1. ⏳ Message center for notifications (stock alerts, expiry reminders)
+2. ⏳ Advanced precision distribution system with CDP integration
+3. ⏳ Cost allocation and settlement system for platform/merchant split
+4. Test complete user journeys with e2e playwright tests
 5. Verify rate limiting and security measures

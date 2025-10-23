@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-import { TrendingUp, TrendingDown, Users, DollarSign, Percent, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TrendingUp, TrendingDown, Users, DollarSign, Percent, ShoppingCart, Download, Calendar } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -8,8 +10,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
 import { useState } from "react";
 import type { CouponTemplate } from "@shared/schema";
+import type { DateRange } from "react-day-picker";
 
 interface MetricCardProps {
   title: string;
@@ -49,27 +59,113 @@ function MetricCard({ title, value, change, icon, trend }: MetricCardProps) {
 
 export default function Analytics() {
   const [selectedTemplate, setSelectedTemplate] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
   
   const { data: templates } = useQuery<CouponTemplate[]>({
     queryKey: ['/api/templates'],
   });
 
-  const { data: analytics } = useQuery({
-    queryKey: ['/api/analytics', selectedTemplate],
-  });
-
-  // Mock analytics data (will be replaced with real data from backend)
-  const mockAnalytics = {
-    totalClaimed: 1247,
-    totalUsed: 856,
-    redemptionRate: 68.6,
-    newUserAcquisition: 124,
-    totalCost: 42850,
-    totalRevenue: 128550,
-    roi: 3.0,
+  const handleExportAnalytics = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (selectedTemplate !== 'all') params.append('templateId', selectedTemplate);
+      if (dateRange?.from) params.append('startDate', dateRange.from.toISOString());
+      if (dateRange?.to) params.append('endDate', dateRange.to.toISOString());
+      
+      const response = await fetch(`/api/export/analytics?${params.toString()}`);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analytics-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
   };
 
-  const stats = analytics || mockAnalytics;
+  const handleExportTemplates = async () => {
+    try {
+      const response = await fetch('/api/export/templates');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `templates-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
+  };
+
+  const handleExportCoupons = async () => {
+    try {
+      const response = await fetch('/api/export/coupons');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `user-coupons-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
+  };
+
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<{
+    totalClaimed: number;
+    totalUsed: number;
+    redemptionRate: number;
+    newUserAcquisition: number;
+    totalCost: number;
+    totalRevenue: number;
+    roi: number;
+  }>({
+    queryKey: [
+      'analytics',
+      selectedTemplate,
+      dateRange?.from?.toISOString(),
+      dateRange?.to?.toISOString(),
+    ],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedTemplate && selectedTemplate !== 'all') {
+        params.append('templateId', selectedTemplate);
+      }
+      if (dateRange?.from) {
+        params.append('startDate', dateRange.from.toISOString());
+      }
+      if (dateRange?.to) {
+        params.append('endDate', dateRange.to.toISOString());
+      }
+      
+      const url = `/api/analytics${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await fetch(url, { credentials: 'include' });
+      if (!response.ok) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+      return response.json();
+    },
+  });
+
+  const stats = analytics || {
+    totalClaimed: 0,
+    totalUsed: 0,
+    redemptionRate: 0,
+    newUserAcquisition: 0,
+    totalCost: 0,
+    totalRevenue: 0,
+    roi: 0,
+  };
 
   return (
     <div className="space-y-6">
@@ -81,51 +177,96 @@ export default function Analytics() {
           </p>
         </div>
         
-        <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-          <SelectTrigger className="w-[250px]" data-testid="select-template-filter">
-            <SelectValue placeholder="Select template" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Templates</SelectItem>
-            {templates?.map((template) => (
-              <SelectItem key={template.id} value={template.id}>
-                {template.displayName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-3">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-[250px] justify-start" data-testid="button-date-range">
+                <Calendar className="mr-2 h-4 w-4" />
+                {dateRange?.from ? (
+                  dateRange.to ? (
+                    <>
+                      {format(dateRange.from, "MMM dd, yyyy")} - {format(dateRange.to, "MMM dd, yyyy")}
+                    </>
+                  ) : (
+                    format(dateRange.from, "MMM dd, yyyy")
+                  )
+                ) : (
+                  <span>Select date range</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <CalendarComponent
+                mode="range"
+                selected={dateRange}
+                onSelect={setDateRange}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+            <SelectTrigger className="w-[200px]" data-testid="select-template-filter">
+              <SelectValue placeholder="Select template" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Templates</SelectItem>
+              {templates?.map((template) => (
+                <SelectItem key={template.id} value={template.id}>
+                  {template.displayName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button onClick={handleExportAnalytics} variant="outline" data-testid="button-export-analytics">
+            <Download className="mr-2 h-4 w-4" />
+            Export
+          </Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard
-          title="Total Claimed"
-          value={stats.totalClaimed.toLocaleString()}
-          change={12.5}
-          trend="up"
-          icon={<ShoppingCart className="h-6 w-6 text-primary" />}
-        />
-        <MetricCard
-          title="Total Used"
-          value={stats.totalUsed.toLocaleString()}
-          change={8.3}
-          trend="up"
-          icon={<DollarSign className="h-6 w-6 text-primary" />}
-        />
-        <MetricCard
-          title="Redemption Rate"
-          value={`${stats.redemptionRate}%`}
-          change={5.2}
-          trend="up"
-          icon={<Percent className="h-6 w-6 text-primary" />}
-        />
-        <MetricCard
-          title="New Users"
-          value={stats.newUserAcquisition.toLocaleString()}
-          change={15.7}
-          trend="up"
-          icon={<Users className="h-6 w-6 text-primary" />}
-        />
-      </div>
+      {analyticsLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i} className="p-6">
+              <Skeleton className="h-4 w-24 mb-2" />
+              <Skeleton className="h-10 w-32 mt-2" />
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MetricCard
+            title="Total Claimed"
+            value={stats.totalClaimed.toLocaleString()}
+            change={12.5}
+            trend="up"
+            icon={<ShoppingCart className="h-6 w-6 text-primary" />}
+          />
+          <MetricCard
+            title="Total Used"
+            value={stats.totalUsed.toLocaleString()}
+            change={8.3}
+            trend="up"
+            icon={<DollarSign className="h-6 w-6 text-primary" />}
+          />
+          <MetricCard
+            title="Redemption Rate"
+            value={`${stats.redemptionRate.toFixed(1)}%`}
+            change={5.2}
+            trend="up"
+            icon={<Percent className="h-6 w-6 text-primary" />}
+          />
+          <MetricCard
+            title="New Users"
+            value={stats.newUserAcquisition.toLocaleString()}
+            change={15.7}
+            trend="up"
+            icon={<Users className="h-6 w-6 text-primary" />}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="p-6">

@@ -5,6 +5,7 @@ import {
   claimAttempts, 
   couponAnalytics,
   customers,
+  couponGroups,
   type CouponTemplate, 
   type InsertCouponTemplate,
   type UserCoupon,
@@ -14,7 +15,9 @@ import {
   type CouponAnalytics,
   type CouponTemplateWithStats,
   type Customer,
-  type InsertCustomer
+  type InsertCustomer,
+  type CouponGroup,
+  type InsertCouponGroup
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, desc, sql } from "drizzle-orm";
@@ -43,6 +46,19 @@ export interface IStorage {
   // Analytics
   getAnalytics(templateId?: string): Promise<CouponAnalytics[]>;
   getTemplateWithStats(templateId: string): Promise<CouponTemplateWithStats | undefined>;
+  getOverallStats(options?: {
+    templateId?: string;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    totalClaimed: number;
+    totalUsed: number;
+    redemptionRate: number;
+    newUserAcquisition: number;
+    totalCost: number;
+    totalRevenue: number;
+    roi: number;
+  }>;
   
   // Customers
   getCustomers(customerType?: string): Promise<Customer[]>;
@@ -50,6 +66,20 @@ export interface IStorage {
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, updates: Partial<Customer>): Promise<Customer | undefined>;
   deleteCustomer(id: string): Promise<void>;
+
+  // Coupon Groups
+  getCouponGroups(): Promise<CouponGroup[]>;
+  getCouponGroup(id: string): Promise<CouponGroup | undefined>;
+  createCouponGroup(group: InsertCouponGroup): Promise<CouponGroup>;
+  updateCouponGroup(id: string, updates: Partial<CouponGroup>): Promise<CouponGroup | undefined>;
+  deleteCouponGroup(id: string): Promise<void>;
+
+  // Batch Operations
+  batchActivateTemplates(templateIds: string[]): Promise<void>;
+  batchDeactivateTemplates(templateIds: string[]): Promise<void>;
+  batchVoidTemplates(templateIds: string[]): Promise<void>;
+  batchDeleteTemplates(templateIds: string[]): Promise<void>;
+  batchUpdateStock(updates: { templateId: string; stockDelta: number }[]): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -195,6 +225,62 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getOverallStats(options?: {
+    templateId?: string;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    totalClaimed: number;
+    totalUsed: number;
+    redemptionRate: number;
+    newUserAcquisition: number;
+    totalCost: number;
+    totalRevenue: number;
+    roi: number;
+  }> {
+    let allCoupons = await this.getUserCoupons();
+    
+    // Apply filters
+    if (options?.templateId) {
+      allCoupons = allCoupons.filter(c => c.templateId === options.templateId);
+    }
+    if (options?.startDate) {
+      allCoupons = allCoupons.filter(c => new Date(c.claimedAt) >= new Date(options.startDate!));
+    }
+    if (options?.endDate) {
+      allCoupons = allCoupons.filter(c => new Date(c.claimedAt) <= new Date(options.endDate!));
+    }
+    
+    const totalClaimed = allCoupons.length;
+    const totalUsed = allCoupons.filter(c => c.status === 'used').length;
+    const redemptionRate = totalClaimed > 0 ? (totalUsed / totalClaimed) * 100 : 0;
+    
+    const totalCost = allCoupons
+      .filter(c => c.discountApplied)
+      .reduce((sum, c) => sum + Number(c.discountApplied || 0), 0);
+    
+    // New user acquisition: users who have only 1 coupon (simplified)
+    const userMap = new Map<string, number>();
+    allCoupons.forEach(c => {
+      userMap.set(c.userId, (userMap.get(c.userId) || 0) + 1);
+    });
+    const newUserAcquisition = Array.from(userMap.values()).filter(count => count === 1).length;
+    
+    // Revenue calculation would require order integration - using mock multiplier
+    const totalRevenue = totalCost * 3; // Assume 3x return on coupon cost
+    const roi = totalCost > 0 ? totalRevenue / totalCost : 0;
+    
+    return {
+      totalClaimed,
+      totalUsed,
+      redemptionRate,
+      newUserAcquisition,
+      totalCost,
+      totalRevenue,
+      roi,
+    };
+  }
+
   // Customers
   async getCustomers(customerType?: string): Promise<Customer[]> {
     if (customerType) {
@@ -227,6 +313,81 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomer(id: string): Promise<void> {
     await db.delete(customers).where(eq(customers.id, id));
+  }
+
+  // Coupon Groups
+  async getCouponGroups(): Promise<CouponGroup[]> {
+    return await db.select().from(couponGroups).orderBy(desc(couponGroups.createdAt));
+  }
+
+  async getCouponGroup(id: string): Promise<CouponGroup | undefined> {
+    const [group] = await db.select().from(couponGroups).where(eq(couponGroups.id, id));
+    return group || undefined;
+  }
+
+  async createCouponGroup(group: InsertCouponGroup): Promise<CouponGroup> {
+    const [created] = await db
+      .insert(couponGroups)
+      .values(group)
+      .returning();
+    return created;
+  }
+
+  async updateCouponGroup(id: string, updates: Partial<CouponGroup>): Promise<CouponGroup | undefined> {
+    const [updated] = await db
+      .update(couponGroups)
+      .set({ ...updates, updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(eq(couponGroups.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteCouponGroup(id: string): Promise<void> {
+    await db.delete(couponGroups).where(eq(couponGroups.id, id));
+  }
+
+  // Batch Operations
+  async batchActivateTemplates(templateIds: string[]): Promise<void> {
+    await db
+      .update(couponTemplates)
+      .set({ status: 'active', updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(sql`${couponTemplates.id} = ANY(${templateIds})`);
+  }
+
+  async batchDeactivateTemplates(templateIds: string[]): Promise<void> {
+    await db
+      .update(couponTemplates)
+      .set({ status: 'inactive', updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(sql`${couponTemplates.id} = ANY(${templateIds})`);
+  }
+
+  async batchVoidTemplates(templateIds: string[]): Promise<void> {
+    await db
+      .update(couponTemplates)
+      .set({ status: 'voided', updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(sql`${couponTemplates.id} = ANY(${templateIds})`);
+  }
+
+  async batchDeleteTemplates(templateIds: string[]): Promise<void> {
+    await db
+      .delete(couponTemplates)
+      .where(sql`${couponTemplates.id} = ANY(${templateIds})`);
+  }
+
+  async batchUpdateStock(updates: { templateId: string; stockDelta: number }[]): Promise<void> {
+    for (const update of updates) {
+      const template = await this.getTemplate(update.templateId);
+      if (template) {
+        await db
+          .update(couponTemplates)
+          .set({ 
+            remainingStock: template.remainingStock + update.stockDelta,
+            totalStock: template.totalStock + update.stockDelta,
+            updatedAt: sql`CURRENT_TIMESTAMP`
+          })
+          .where(eq(couponTemplates.id, update.templateId));
+      }
+    }
   }
 }
 

@@ -114,6 +114,20 @@ export const customers = pgTable("customers", {
   updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+// Coupon Groups - For organizing templates into campaigns
+export const couponGroups = pgTable("coupon_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  
+  // Campaign metadata
+  status: varchar("status", { length: 20 }).notNull().default('active'), // active, inactive, archived
+  templateIds: text("template_ids").array().default(sql`'{}'::text[]`), // Array of template IDs
+  
+  createdAt: timestamp("created_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 // Relations
 export const couponTemplatesRelations = relations(couponTemplates, ({ many }) => ({
   userCoupons: many(userCoupons),
@@ -181,6 +195,17 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   notes: z.string().optional(),
 });
 
+export const insertCouponGroupSchema = createInsertSchema(couponGroups).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  name: z.string().min(1).max(100),
+  description: z.string().optional(),
+  status: z.enum(['active', 'inactive', 'archived']).default('active'),
+  templateIds: z.array(z.string()).default([]),
+});
+
 // Types
 export type CouponTemplate = typeof couponTemplates.$inferSelect;
 export type InsertCouponTemplate = z.infer<typeof insertCouponTemplateSchema>;
@@ -191,6 +216,8 @@ export type InsertClaimAttempt = z.infer<typeof insertClaimAttemptSchema>;
 export type CouponAnalytics = typeof couponAnalytics.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type CouponGroup = typeof couponGroups.$inferSelect;
+export type InsertCouponGroup = z.infer<typeof insertCouponGroupSchema>;
 
 // Helper type for API responses
 export type CouponTemplateWithStats = CouponTemplate & {
