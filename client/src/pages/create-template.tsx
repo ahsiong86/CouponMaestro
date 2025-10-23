@@ -43,7 +43,6 @@ export default function CreateTemplate() {
       stackingRule: 'no-stacking',
       issuerType: 'platform',
       validityType: 'fixed-time',
-      totalStock: 1000,
       stockAlertThreshold: 10,
     },
   });

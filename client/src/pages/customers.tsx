@@ -55,9 +55,9 @@ export default function Customers() {
     },
   });
 
-  // Fetch customers
+  // Fetch all customers (filtering done client-side)
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
-    queryKey: ['/api/customers', selectedType !== 'all' ? { type: selectedType } : undefined],
+    queryKey: ['/api/customers'],
     enabled: true,
   });
 
