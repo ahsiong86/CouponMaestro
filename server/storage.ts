@@ -6,6 +6,7 @@ import {
   couponAnalytics,
   customers,
   couponGroups,
+  customerTypeDiscounts,
   type CouponTemplate, 
   type InsertCouponTemplate,
   type UserCoupon,
@@ -17,7 +18,9 @@ import {
   type Customer,
   type InsertCustomer,
   type CouponGroup,
-  type InsertCouponGroup
+  type InsertCouponGroup,
+  type CustomerTypeDiscount,
+  type InsertCustomerTypeDiscount
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, desc, sql } from "drizzle-orm";
@@ -80,6 +83,14 @@ export interface IStorage {
   batchVoidTemplates(templateIds: string[]): Promise<void>;
   batchDeleteTemplates(templateIds: string[]): Promise<void>;
   batchUpdateStock(updates: { templateId: string; stockDelta: number }[]): Promise<void>;
+  
+  // Customer Type Discounts
+  getCustomerTypeDiscounts(): Promise<CustomerTypeDiscount[]>;
+  getCustomerTypeDiscount(customerType: string): Promise<CustomerTypeDiscount | undefined>;
+  createCustomerTypeDiscount(data: InsertCustomerTypeDiscount): Promise<CustomerTypeDiscount>;
+  updateCustomerTypeDiscount(id: string, data: Partial<InsertCustomerTypeDiscount>): Promise<CustomerTypeDiscount>;
+  deleteCustomerTypeDiscount(id: string): Promise<void>;
+  getDiscountPercentageForCustomer(customerType: string): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -388,6 +399,57 @@ export class DatabaseStorage implements IStorage {
           .where(eq(couponTemplates.id, update.templateId));
       }
     }
+  }
+
+  // Customer Type Discounts
+  async getCustomerTypeDiscounts(): Promise<CustomerTypeDiscount[]> {
+    return await db.select().from(customerTypeDiscounts);
+  }
+
+  async getCustomerTypeDiscount(customerType: string): Promise<CustomerTypeDiscount | undefined> {
+    const [discount] = await db
+      .select()
+      .from(customerTypeDiscounts)
+      .where(eq(customerTypeDiscounts.customerType, customerType));
+    return discount || undefined;
+  }
+
+  async createCustomerTypeDiscount(data: InsertCustomerTypeDiscount): Promise<CustomerTypeDiscount> {
+    const [created] = await db
+      .insert(customerTypeDiscounts)
+      .values({
+        ...data,
+        discountPercentage: data.discountPercentage.toString(),
+      })
+      .returning();
+    return created;
+  }
+
+  async updateCustomerTypeDiscount(id: string, data: Partial<InsertCustomerTypeDiscount>): Promise<CustomerTypeDiscount> {
+    const updateData: any = { ...data, updatedAt: sql`CURRENT_TIMESTAMP` };
+    if (data.discountPercentage !== undefined) {
+      updateData.discountPercentage = data.discountPercentage.toString();
+    }
+    const [updated] = await db
+      .update(customerTypeDiscounts)
+      .set(updateData)
+      .where(eq(customerTypeDiscounts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCustomerTypeDiscount(id: string): Promise<void> {
+    await db.delete(customerTypeDiscounts).where(eq(customerTypeDiscounts.id, id));
+  }
+
+  async getDiscountPercentageForCustomer(customerType: string): Promise<number> {
+    const discount = await this.getCustomerTypeDiscount(customerType);
+    
+    if (!discount || !discount.isActive) {
+      return 0;
+    }
+    
+    return Number(discount.discountPercentage);
   }
 }
 

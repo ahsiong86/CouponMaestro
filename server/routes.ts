@@ -1,7 +1,12 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertCouponTemplateSchema, insertUserCouponSchema, insertClaimAttemptSchema } from "@shared/schema";
+import { 
+  insertCouponTemplateSchema, 
+  insertUserCouponSchema, 
+  insertClaimAttemptSchema,
+  insertCustomerTypeDiscountSchema
+} from "@shared/schema";
 import { z } from "zod";
 import { fromZodError } from "zod-validation-error";
 
@@ -734,6 +739,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============ CUSTOMER TYPE DISCOUNTS ============
+  
+  app.get('/api/customer-type-discounts', async (req: Request, res: Response) => {
+    try {
+      const discounts = await storage.getCustomerTypeDiscounts();
+      res.json(discounts);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  app.get('/api/customer-type-discounts/:customerType', async (req: Request, res: Response) => {
+    try {
+      const { customerType } = req.params;
+      const discount = await storage.getCustomerTypeDiscount(customerType);
+      
+      if (!discount) {
+        return res.status(404).json({ error: 'Customer type discount not found' });
+      }
+      
+      res.json(discount);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  app.get('/api/customer-type-discounts/:customerType/percentage', async (req: Request, res: Response) => {
+    try {
+      const { customerType } = req.params;
+      const percentage = await storage.getDiscountPercentageForCustomer(customerType);
+      res.json({ customerType, discountPercentage: percentage });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  app.post('/api/customer-type-discounts', async (req: Request, res: Response) => {
+    try {
+      const validation = insertCustomerTypeDiscountSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ error: validation.error.message });
+      }
+      
+      const discount = await storage.createCustomerTypeDiscount(validation.data);
+      res.status(201).json(discount);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  app.patch('/api/customer-type-discounts/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const discount = await storage.updateCustomerTypeDiscount(id, req.body);
+      res.json(discount);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  app.delete('/api/customer-type-discounts/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCustomerTypeDiscount(id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
   // ============ BATCH OPERATIONS ============
 
   app.post('/api/batch/activate', async (req: Request, res: Response) => {

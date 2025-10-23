@@ -124,6 +124,13 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
+- ✅ **NEW: Customer Type Discount System** - Created customer type discount configuration to tie customer types with discount percentages
+  - Database table: customer_type_discounts (customerType, discountPercentage, isActive, description)
+  - API endpoints: GET/POST/PATCH/DELETE /api/customer-type-discounts
+  - Utility function: getDiscountPercentageForCustomer() for easy discount retrieval
+  - Pre-configured discounts: Retail (5%), Wholesale (15%), VIP (20%), Corporate (25%)
+
+## Previous Changes (October 2025)
 - ✅ Fixed analytics dashboard to use real aggregated data instead of mocks
 - ✅ Implemented date range filtering for analytics with Calendar component
 - ✅ Added "Clear Date Range" button for better UX in analytics filters

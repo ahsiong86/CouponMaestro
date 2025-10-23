@@ -114,6 +114,26 @@ export const customers = pgTable("customers", {
   updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+// Customer Type Discounts - Configuration for discount percentages by customer type
+export const customerTypeDiscounts = pgTable("customer_type_discounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  
+  // Customer Type: retail, wholesale, vip, corporate
+  customerType: varchar("customer_type", { length: 20 }).notNull().unique(),
+  
+  // Discount percentage (e.g., 5.00 for 5%, 10.00 for 10%)
+  discountPercentage: decimal("discount_percentage", { precision: 5, scale: 2 }).notNull().default('0'),
+  
+  // Whether this discount is active
+  isActive: boolean("is_active").notNull().default(true),
+  
+  // Description
+  description: text("description"),
+  
+  createdAt: timestamp("created_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 // Coupon Groups - For organizing templates into campaigns
 export const couponGroups = pgTable("coupon_groups", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -195,6 +215,16 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   notes: z.string().optional(),
 });
 
+export const insertCustomerTypeDiscountSchema = createInsertSchema(customerTypeDiscounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  customerType: z.enum(['retail', 'wholesale', 'vip', 'corporate']),
+  discountPercentage: z.number().min(0).max(100),
+  isActive: z.boolean().default(true),
+});
+
 export const insertCouponGroupSchema = createInsertSchema(couponGroups).omit({
   id: true,
   createdAt: true,
@@ -216,6 +246,8 @@ export type InsertClaimAttempt = z.infer<typeof insertClaimAttemptSchema>;
 export type CouponAnalytics = typeof couponAnalytics.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type CustomerTypeDiscount = typeof customerTypeDiscounts.$inferSelect;
+export type InsertCustomerTypeDiscount = z.infer<typeof insertCustomerTypeDiscountSchema>;
 export type CouponGroup = typeof couponGroups.$inferSelect;
 export type InsertCouponGroup = z.infer<typeof insertCouponGroupSchema>;
 
