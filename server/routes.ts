@@ -652,6 +652,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // ============ CUSTOMERS ============
+  
+  // Get all customers (with optional type filter)
+  app.get('/api/customers', async (req: Request, res: Response) => {
+    try {
+      const customerType = req.query.type as string | undefined;
+      const customers = await storage.getCustomers(customerType);
+      res.json(customers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Get single customer
+  app.get('/api/customers/:id', async (req: Request, res: Response) => {
+    try {
+      const customer = await storage.getCustomer(req.params.id);
+      if (!customer) {
+        return res.status(404).json({ error: 'Customer not found' });
+      }
+      res.json(customer);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Create customer
+  app.post('/api/customers', async (req: Request, res: Response) => {
+    try {
+      const customer = await storage.createCustomer(req.body);
+      res.status(201).json(customer);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Update customer
+  app.patch('/api/customers/:id', async (req: Request, res: Response) => {
+    try {
+      const customer = await storage.updateCustomer(req.params.id, req.body);
+      if (!customer) {
+        return res.status(404).json({ error: 'Customer not found' });
+      }
+      res.json(customer);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Delete customer
+  app.delete('/api/customers/:id', async (req: Request, res: Response) => {
+    try {
+      await storage.deleteCustomer(req.params.id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
   // ============ RISK CONTROL ============
   
   app.get('/api/risk-control', async (req: Request, res: Response) => {
