@@ -107,6 +107,13 @@ export const customers = pgTable("customers", {
   // Customer Type: retail, wholesale, vip, corporate
   customerType: varchar("customer_type", { length: 20 }).notNull().default('retail'),
   
+  // Address fields
+  street: varchar("street", { length: 255 }),
+  city: varchar("city", { length: 100 }),
+  state: varchar("state", { length: 100 }),
+  postalCode: varchar("postal_code", { length: 20 }),
+  country: varchar("country", { length: 100 }),
+  
   // Additional metadata
   notes: text("notes"),
   
@@ -212,6 +219,11 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   email: z.string().email().max(255),
   phone: z.string().max(20).optional(),
   customerType: z.string().min(1).max(20).regex(/^[a-z0-9-]+$/, 'Customer type must be lowercase alphanumeric with hyphens only').default('retail'),
+  street: z.string().max(255).optional(),
+  city: z.string().max(100).optional(),
+  state: z.string().max(100).optional(),
+  postalCode: z.string().max(20).optional(),
+  country: z.string().max(100).optional(),
   notes: z.string().optional(),
 });
 
