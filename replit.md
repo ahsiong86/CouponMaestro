@@ -47,7 +47,9 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 ### Supporting Tables
 - **Claim Attempts**: Rate limiting (userId, deviceId, ipAddress tracking)
 - **Coupon Analytics**: Performance metrics per template
-- **Customers**: Customer management with types (retail, wholesale, vip, corporate)
+- **Customers**: Customer management with types and addresses
+  - Customer types: retail, wholesale, vip, corporate, and custom types
+  - Address fields: street, city, state, postalCode, country (all optional)
 - **Coupon Groups**: Campaign organization for batch template management
 - **Products**: Product catalog with pricing and inventory management
 
@@ -129,6 +131,15 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
+- ✅ **NEW: Customer Address Fields** - Complete address management in customer profiles
+  - Database: Added street, city, state, postalCode, country fields to customers table (all optional VARCHAR fields)
+  - Schema: Updated insertCustomerSchema with max length validation for each address field
+  - UI: Enhanced customer creation/edit dialog with dedicated Address section
+  - Layout: Two-column grid for City/State and PostalCode/Country for efficient space usage
+  - Form: All address fields integrated with react-hook-form validation
+  - Scrollable Dialog: Added max-h-[90vh] overflow-y-auto to handle longer forms
+  - Tested: E2E playwright tests confirm address data persists correctly in create/edit flows
+
 - ✅ **NEW: Product Management System** - Full CRUD admin interface for product catalog
   - Database: products table with name, SKU, price, category, stock, status
   - API: Complete REST endpoints (GET, POST, PATCH, DELETE) with Zod validation
