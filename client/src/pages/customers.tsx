@@ -51,6 +51,11 @@ export default function Customers() {
       email: '',
       phone: '',
       customerType: 'retail',
+      street: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      country: '',
       notes: '',
     },
   });
@@ -145,6 +150,11 @@ export default function Customers() {
       email: customer.email,
       phone: customer.phone || '',
       customerType: customer.customerType as any,
+      street: customer.street || '',
+      city: customer.city || '',
+      state: customer.state || '',
+      postalCode: customer.postalCode || '',
+      country: customer.country || '',
       notes: customer.notes || '',
     });
     setIsCreateOpen(true);
@@ -244,6 +254,60 @@ export default function Customers() {
                   data-testid="input-customer-phone"
                 />
               </div>
+              
+              <div className="space-y-3">
+                <Label className="text-base font-semibold">Address</Label>
+                <div className="space-y-2">
+                  <Label htmlFor="street">Street Address</Label>
+                  <Input
+                    id="street"
+                    {...form.register('street')}
+                    placeholder="123 Main Street"
+                    data-testid="input-customer-street"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Input
+                      id="city"
+                      {...form.register('city')}
+                      placeholder="San Francisco"
+                      data-testid="input-customer-city"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="state">State/Province</Label>
+                    <Input
+                      id="state"
+                      {...form.register('state')}
+                      placeholder="CA"
+                      data-testid="input-customer-state"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="postalCode">Postal Code</Label>
+                    <Input
+                      id="postalCode"
+                      {...form.register('postalCode')}
+                      placeholder="94102"
+                      data-testid="input-customer-postalcode"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country</Label>
+                    <Input
+                      id="country"
+                      {...form.register('country')}
+                      placeholder="United States"
+                      data-testid="input-customer-country"
+                    />
+                  </div>
+                </div>
+              </div>
+              
               <div className="space-y-2">
                 <Label htmlFor="customerType">Customer Type</Label>
                 <Select
