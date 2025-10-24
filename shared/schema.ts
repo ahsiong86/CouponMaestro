@@ -236,6 +236,37 @@ export const insertCouponGroupSchema = createInsertSchema(couponGroups).omit({
   templateIds: z.array(z.string()).default([]),
 });
 
+// Products - Items that can be sold in the e-commerce system
+export const products = pgTable("products", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  description: text("description"),
+  sku: varchar("sku", { length: 100 }).unique(),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  category: varchar("category", { length: 100 }),
+  stock: integer("stock").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  imageUrl: varchar("image_url", { length: 500 }),
+  
+  createdAt: timestamp("created_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updated_at", { mode: 'string' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const insertProductSchema = createInsertSchema(products).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  name: z.string().min(1).max(200),
+  description: z.string().optional(),
+  sku: z.string().max(100).optional(),
+  price: z.number().min(0),
+  category: z.string().max(100).optional(),
+  stock: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+  imageUrl: z.string().max(500).optional(),
+});
+
 // Types
 export type CouponTemplate = typeof couponTemplates.$inferSelect;
 export type InsertCouponTemplate = z.infer<typeof insertCouponTemplateSchema>;
@@ -250,6 +281,8 @@ export type CustomerTypeDiscount = typeof customerTypeDiscounts.$inferSelect;
 export type InsertCustomerTypeDiscount = z.infer<typeof insertCustomerTypeDiscountSchema>;
 export type CouponGroup = typeof couponGroups.$inferSelect;
 export type InsertCouponGroup = z.infer<typeof insertCouponGroupSchema>;
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
 
 // Helper type for API responses
 export type CouponTemplateWithStats = CouponTemplate & {
