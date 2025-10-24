@@ -124,13 +124,19 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
-- ✅ **NEW: Dynamic Customer Type System** - Users can now create custom customer types dynamically
+- ✅ **NEW: Customer Type Dropdown Integration** - Customer creation now uses dropdown from configured types
+  - Customer type field is now a Select dropdown (replaces text input)
+  - Dropdown populated from active customer type discounts
+  - Shows discount percentage next to each option (e.g., "Premium Customer (12.5% off)")
+  - Filters out inactive discounts to prevent confusion
+  - Empty state message guides users to Customer Type Discounts page
+  
+- ✅ **Dynamic Customer Type System** - Users can create custom customer types dynamically
   - Schema updated to accept any string (lowercase alphanumeric with hyphens)
   - Regex validation: `/^[a-z0-9-]+$/` ensures consistency across system
   - Auto-formatting: Input automatically converts to lowercase and replaces invalid chars with hyphens
-  - Quick-select buttons for common types: retail, wholesale, vip, corporate
   - Smart badge formatting: "enterprise-partner" displays as "Enterprise Partner"
-  - Applies to both Customer Type Discounts and Customers pages
+  - Customer Type Discounts page uses input field with quick-select buttons
   
 - ✅ **Customer Type Discount Management UI** - Full-featured discount configuration page
   - Database table: customer_type_discounts (customerType, discountPercentage, isActive, description)
