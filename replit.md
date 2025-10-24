@@ -131,6 +131,18 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
+- ✅ **NEW: Coupon Template CRUD - Complete Edit Functionality** - Full update capability for templates
+  - Page: Created edit-template.tsx mirroring create-template.tsx structure
+  - Route: Added /templates/:id/edit to App.tsx router
+  - Navigation: Edit button in templates list navigates to edit page
+  - Data Loading: Fetches template via GET /api/templates/:id
+  - Form Hydration: useEffect + form.reset() pre-populates all 5 wizard steps
+  - Update Flow: PATCH /api/templates/:id preserves code and auto-generated fields
+  - Type Safety: Used type assertions for auto-generated fields (code, remainingStock, maxBudget)
+  - Testing: E2E playwright tests verify complete CRUD cycle (Create → Read → Update → Delete)
+  - Status Transitions: Confirmed Activate/Deactivate/Void operations work correctly
+  - Architect Review: Passed with recommendations for future type refinement
+
 - ✅ **NEW: User Coupons Status Filter** - Tab-based filtering for coupon management
   - UI: Added status filter tabs (All, Unused, Used, Expired) with dynamic counts
   - Filtering: Combined status and search filtering for efficient coupon lookup
