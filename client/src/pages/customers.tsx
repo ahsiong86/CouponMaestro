@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Edit, Trash2, Mail, Phone, User, Tag } from "lucide-react";
+import { Plus, Edit, Trash2, Mail, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { insertCustomerSchema, type Customer, type InsertCustomer } from "@shared/schema";
+import { insertCustomerSchema, type Customer, type InsertCustomer, type CustomerTypeDiscount } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -59,6 +59,11 @@ export default function Customers() {
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ['/api/customers'],
     enabled: true,
+  });
+
+  // Fetch customer type discounts for dropdown
+  const { data: customerTypeDiscounts = [] } = useQuery<CustomerTypeDiscount[]>({
+    queryKey: ['/api/customer-type-discounts'],
   });
 
   // Create customer mutation
@@ -241,40 +246,42 @@ export default function Customers() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="customerType">Customer Type</Label>
-                <div className="space-y-2">
-                  <div className="relative">
-                    <Input
-                      id="customerType"
-                      {...form.register('customerType')}
-                      placeholder="Enter customer type (e.g., retail, enterprise)"
-                      data-testid="input-customer-type"
-                      className="pr-8"
-                      onChange={(e) => {
-                        const formatted = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-                        form.setValue('customerType', formatted);
-                      }}
-                    />
-                    <Tag className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <p className="text-xs text-muted-foreground w-full">Quick select:</p>
-                    {['retail', 'wholesale', 'vip', 'corporate'].map((type) => (
-                      <Button
-                        key={type}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => form.setValue('customerType', type)}
-                        className="text-xs"
-                        data-testid={`button-quick-select-${type}`}
-                      >
-                        {type.charAt(0).toUpperCase() + type.slice(1)}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                <Select
+                  value={form.watch('customerType')}
+                  onValueChange={(value) => form.setValue('customerType', value)}
+                >
+                  <SelectTrigger id="customerType" data-testid="select-customer-type">
+                    <SelectValue placeholder="Select customer type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {customerTypeDiscounts.filter(d => d.isActive).length === 0 ? (
+                      <div className="p-2 text-sm text-muted-foreground text-center">
+                        No active customer types available. Create one in Customer Type Discounts.
+                      </div>
+                    ) : (
+                      customerTypeDiscounts
+                        .filter(discount => discount.isActive)
+                        .map((discount) => (
+                          <SelectItem 
+                            key={discount.id} 
+                            value={discount.customerType}
+                            data-testid={`select-option-${discount.customerType}`}
+                          >
+                            {discount.customerType.split('-').map(word => 
+                              word.charAt(0).toUpperCase() + word.slice(1)
+                            ).join(' ')}
+                            {Number(discount.discountPercentage) > 0 && (
+                              <span className="text-muted-foreground ml-2">
+                                ({discount.discountPercentage}% off)
+                              </span>
+                            )}
+                          </SelectItem>
+                        ))
+                    )}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  Use lowercase letters, numbers, and hyphens only (auto-formatted)
+                  Select from available customer types with configured discounts
                 </p>
               </div>
               <div className="space-y-2">
