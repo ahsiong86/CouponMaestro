@@ -134,9 +134,11 @@ export default function Templates() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="ghost" size="icon" data-testid={`button-edit-${template.id}`}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                        <Link href={`/templates/${template.id}/edit`}>
+                          <Button variant="ghost" size="icon" data-testid={`button-edit-${template.id}`}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </Link>
                         {template.status === 'inactive' && (
                           <Button 
                             variant="ghost" 

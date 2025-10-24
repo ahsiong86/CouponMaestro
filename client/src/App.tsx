@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import NotFound from "@/pages/not-found";
 import Templates from "@/pages/templates";
 import CreateTemplate from "@/pages/create-template";
+import EditTemplate from "@/pages/edit-template";
 import UserCoupons from "@/pages/user-coupons";
 import Customers from "@/pages/customers";
 import CustomerTypeDiscounts from "@/pages/customer-type-discounts";
@@ -22,6 +23,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Templates} />
       <Route path="/templates/create" component={CreateTemplate} />
+      <Route path="/templates/:id/edit" component={EditTemplate} />
       <Route path="/user-coupons" component={UserCoupons} />
       <Route path="/customers" component={Customers} />
       <Route path="/customer-type-discounts" component={CustomerTypeDiscounts} />
