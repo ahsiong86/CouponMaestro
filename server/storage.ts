@@ -122,7 +122,7 @@ export class DatabaseStorage implements IStorage {
   async createTemplate(template: InsertCouponTemplate): Promise<CouponTemplate> {
     const [created] = await db
       .insert(couponTemplates)
-      .values(template)
+      .values(template as any)
       .returning();
     return created;
   }

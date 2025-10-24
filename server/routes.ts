@@ -151,7 +151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         code,
         remainingStock: data.totalStock,
         maxBudget: maxBudget.toString(),
-      });
+      } as any);
       
       res.status(201).json(template);
     } catch (error: any) {
@@ -1063,7 +1063,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/products/:id', async (req: Request, res: Response) => {
     try {
       const validated = insertProductSchema.partial().parse(req.body);
-      const product = await storage.updateProduct(req.params.id, validated);
+      // Convert price from number to string for database storage
+      const updates = {
+        ...validated,
+        price: validated.price !== undefined ? validated.price.toString() : undefined,
+      };
+      const product = await storage.updateProduct(req.params.id, updates);
       if (!product) {
         return res.status(404).json({ error: 'Product not found' });
       }

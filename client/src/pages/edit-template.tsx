@@ -58,11 +58,11 @@ export default function EditTemplate() {
     if (template) {
       form.reset({
         displayName: template.displayName,
-        type: template.type,
-        status: template.status,
-        stackingRule: template.stackingRule,
-        issuerType: template.issuerType,
-        validityType: template.validityType,
+        type: template.type as any,
+        status: template.status as any,
+        stackingRule: template.stackingRule as any,
+        issuerType: template.issuerType as any,
+        validityType: template.validityType as any,
         thresholdAmount: template.thresholdAmount || undefined,
         reductionAmount: template.reductionAmount || undefined,
         discountRate: template.discountRate || undefined,
