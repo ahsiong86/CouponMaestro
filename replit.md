@@ -12,7 +12,7 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 
 ## Core Architecture
 
-### Two-Entity Model
+### Key Entities
 1. **Coupon Template** - The rule set and configuration created by operations
    - Status flow: `inactive` → `active` → (`expired` | `voided`)
    - Contains all discount rules, restrictions, and validity settings
@@ -20,6 +20,10 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 2. **User Coupon** - Generated when a user claims a template
    - Status: `unused`, `used`, `expired`
    - Has its own validity period calculated from template rules
+
+3. **Product** - Items that can be sold in the e-commerce system
+   - Fields: name, description, SKU, price, category, stock, isActive, imageUrl
+   - Full CRUD operations with search and filtering
 
 ## Database Schema
 
@@ -45,6 +49,7 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - **Coupon Analytics**: Performance metrics per template
 - **Customers**: Customer management with types (retail, wholesale, vip, corporate)
 - **Coupon Groups**: Campaign organization for batch template management
+- **Products**: Product catalog with pricing and inventory management
 
 ## Features Implemented
 
@@ -124,7 +129,15 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
-- ✅ **NEW: Customer Type Dropdown Integration** - Customer creation now uses dropdown from configured types
+- ✅ **NEW: Product Management System** - Full CRUD admin interface for product catalog
+  - Database: products table with name, SKU, price, category, stock, status
+  - API: Complete REST endpoints (GET, POST, PATCH, DELETE) with Zod validation
+  - UI: Professional admin page with table view, search, create/edit dialog
+  - Features: Image support, stock tracking, active/inactive status, category filtering
+  - Navigation: Added to sidebar with Package icon
+  - Tested: E2E playwright tests confirm all CRUD operations work correctly
+
+- ✅ **Customer Type Dropdown Integration** - Customer creation now uses dropdown from configured types
   - Customer type field is now a Select dropdown (replaces text input)
   - Dropdown populated from active customer type discounts
   - Shows discount percentage next to each option (e.g., "Premium Customer (12.5% off)")
