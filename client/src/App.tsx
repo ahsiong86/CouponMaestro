@@ -13,6 +13,7 @@ import CreateTemplate from "@/pages/create-template";
 import UserCoupons from "@/pages/user-coupons";
 import Customers from "@/pages/customers";
 import CustomerTypeDiscounts from "@/pages/customer-type-discounts";
+import Products from "@/pages/products";
 import Analytics from "@/pages/analytics";
 import RiskControl from "@/pages/risk-control";
 
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/user-coupons" component={UserCoupons} />
       <Route path="/customers" component={Customers} />
       <Route path="/customer-type-discounts" component={CustomerTypeDiscounts} />
+      <Route path="/products" component={Products} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/risk-control" component={RiskControl} />
       <Route component={NotFound} />
