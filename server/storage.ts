@@ -7,6 +7,7 @@ import {
   customers,
   couponGroups,
   customerTypeDiscounts,
+  products,
   type CouponTemplate, 
   type InsertCouponTemplate,
   type UserCoupon,
@@ -20,7 +21,9 @@ import {
   type CouponGroup,
   type InsertCouponGroup,
   type CustomerTypeDiscount,
-  type InsertCustomerTypeDiscount
+  type InsertCustomerTypeDiscount,
+  type Product,
+  type InsertProduct
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, desc, sql } from "drizzle-orm";
@@ -91,6 +94,13 @@ export interface IStorage {
   updateCustomerTypeDiscount(id: string, data: Partial<InsertCustomerTypeDiscount>): Promise<CustomerTypeDiscount>;
   deleteCustomerTypeDiscount(id: string): Promise<void>;
   getDiscountPercentageForCustomer(customerType: string): Promise<number>;
+  
+  // Products
+  getProducts(category?: string): Promise<Product[]>;
+  getProduct(id: string): Promise<Product | undefined>;
+  createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: string, updates: Partial<Product>): Promise<Product | undefined>;
+  deleteProduct(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -450,6 +460,50 @@ export class DatabaseStorage implements IStorage {
     }
     
     return Number(discount.discountPercentage);
+  }
+
+  // Products
+  async getProducts(category?: string): Promise<Product[]> {
+    if (category) {
+      return await db.select().from(products).where(eq(products.category, category)).orderBy(desc(products.createdAt));
+    }
+    return await db.select().from(products).orderBy(desc(products.createdAt));
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async createProduct(product: InsertProduct): Promise<Product> {
+    const productData: any = {
+      ...product,
+      price: product.price.toString(),
+    };
+    
+    const [created] = await db
+      .insert(products)
+      .values(productData)
+      .returning();
+    return created;
+  }
+
+  async updateProduct(id: string, updates: Partial<Product>): Promise<Product | undefined> {
+    const updateData: any = { ...updates, updatedAt: sql`CURRENT_TIMESTAMP` };
+    if (updates.price !== undefined) {
+      updateData.price = updates.price.toString();
+    }
+    
+    const [updated] = await db
+      .update(products)
+      .set(updateData)
+      .where(eq(products.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
   }
 }
 

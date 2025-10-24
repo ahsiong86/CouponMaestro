@@ -5,7 +5,8 @@ import {
   insertCouponTemplateSchema, 
   insertUserCouponSchema, 
   insertClaimAttemptSchema,
-  insertCustomerTypeDiscountSchema
+  insertCustomerTypeDiscountSchema,
+  insertProductSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { fromZodError } from "zod-validation-error";
@@ -1018,6 +1019,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Type', 'text/csv');
       res.setHeader('Content-Disposition', 'attachment; filename=user-coupons.csv');
       res.send(csv);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Products Routes
+  app.get('/api/products', async (req: Request, res: Response) => {
+    try {
+      const category = req.query.category as string | undefined;
+      const products = await storage.getProducts(category);
+      res.json(products);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/products/:id', async (req: Request, res: Response) => {
+    try {
+      const product = await storage.getProduct(req.params.id);
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      res.json(product);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/products', async (req: Request, res: Response) => {
+    try {
+      const validated = insertProductSchema.parse(req.body);
+      const product = await storage.createProduct(validated);
+      res.status(201).json(product);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ error: fromZodError(error).message });
+      }
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch('/api/products/:id', async (req: Request, res: Response) => {
+    try {
+      const validated = insertProductSchema.partial().parse(req.body);
+      const product = await storage.updateProduct(req.params.id, validated);
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      res.json(product);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ error: fromZodError(error).message });
+      }
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/products/:id', async (req: Request, res: Response) => {
+    try {
+      await storage.deleteProduct(req.params.id);
+      res.status(204).send();
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
