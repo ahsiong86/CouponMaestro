@@ -59,7 +59,7 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - ✅ Responsive sidebar navigation with theme toggle
 - ✅ Templates list view with status badges
 - ✅ Multi-step coupon creation wizard (5 steps)
-- ✅ User coupons management page with search
+- ✅ User coupons management page with search and status filtering
 - ✅ Analytics dashboard with REAL data (no mocks)
 - ✅ Date range picker for analytics filtering
 - ✅ CSV export functionality (analytics, templates, coupons)
@@ -131,6 +131,12 @@ A professional, enterprise-grade coupon management system for e-commerce platfor
 - Priority: Visual excellence and functional completeness
 
 ## Recent Changes (October 2025)
+- ✅ **NEW: User Coupons Status Filter** - Tab-based filtering for coupon management
+  - UI: Added status filter tabs (All, Unused, Used, Expired) with dynamic counts
+  - Filtering: Combined status and search filtering for efficient coupon lookup
+  - Sample Data: Inserted 15 user coupons with realistic usage scenarios
+  - Tested: E2E playwright tests confirm all filter combinations work correctly
+
 - ✅ **NEW: Customer Address Fields** - Complete address management in customer profiles
   - Database: Added street, city, state, postalCode, country fields to customers table (all optional VARCHAR fields)
   - Schema: Updated insertCustomerSchema with max length validation for each address field
